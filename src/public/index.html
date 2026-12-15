@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mile Marker</title>
+<meta name="description" content="The trucker's network: road talk, live weather and hazards, a truck stop map, private chat, services and rookie help.">
+<meta name="theme-color" content="#00694a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&family=Overpass+Mono:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#feed"><span class="plaque">MM</span><b>Mile Marker</b></a>
+  <span class="sp"></span>
+  <a class="btn warn" href="#profile" id="joinBtn" hidden>Join or sign in</a>
+  <a class="mechip" href="#profile" id="meChip" hidden><span class="plaque sm" id="mePlaque"></span><span class="nm" id="meName"></span></a>
+</header>
+
+<div class="shell">
+<nav id="nav" aria-label="Sections">
+  <a href="#feed" data-v="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Feed</a>
+  <a href="#map" data-v="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</a>
+  <a href="#alerts" data-v="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v5M12 16v.5"/></svg>Alerts</a>
+  <a href="#chat" data-v="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></a>
+  <a href="#services" data-v="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/></svg>Services</a>
+  <a href="#rookie" data-v="rookie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/></svg>Rookies</a>
+  <a href="#profile" data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Me</a>
+</nav>
+
+<main>
+<!-- FEED -->
+<section class="view" id="v-feed">
+  <div class="sign"><h1>The Yard</h1><p>Road talk, questions and shout-outs from drivers on the network.</p></div>
+  <a class="strip" href="#alerts" id="strip" hidden><span class="diamond"><i>!</i></span><span id="stripText"></span></a>
+  <form class="card stack" id="postForm" hidden>
+    <label for="postText">Post to the yard
+      <textarea id="postText" maxlength="1000" placeholder="What's it like out there, driver?" required></textarea></label>
+    <div class="row">
+      <label for="postTag" style="flex:0 1 190px">Topic<select id="postTag"></select></label>
+      <span style="flex:1"></span>
+      <button class="btn pri" type="submit" id="postBtn">Post</button>
+    </div>
+  </form>
+  <p class="note" id="feedJoin" hidden>You're reading as a guest. <a href="#profile">Join or sign in</a> to post, reply and chat.</p>
+  <div class="chips" id="feedChips" role="group" aria-label="Filter posts by topic"></div>
+  <div class="list" id="feedList"></div>
+  <button class="btn" id="moreBtn" type="button" hidden style="align-self:center">Load older posts</button>
+  <article class="card post" id="welcome">
+    <header><span class="plaque app">MM</span><div class="who"><b>Mile Marker</b><div class="meta"><span class="pill">Pinned</span></div></div></header>
+    <p class="text">Welcome to the yard. Post what you see out there, ask what you need to know, and look out for each other.
+
+Map: truck stops, rest areas, showers and hazards near you.
+Alerts: live National Weather Service warnings plus driver reports.
+Chat: open rooms for everybody, private messages for one driver only.
+Rookies: tips from the seat and where to get your CDL.</p>
+  </article>
+</section>
+
+<!-- MAP -->
+<section class="view" id="v-map">
+  <div class="row">
+    <div class="chips" id="layerChips" role="group" aria-label="Map layers" style="flex:1 1 300px"></div>
+    <button class="btn pri" id="locateBtn" type="button">Find me</button>
+  </div>
+  <p class="strip" id="pickBanner" hidden><span class="diamond"><i>!</i></span><span style="flex:1">Tap the map where it is.</span><button class="btn" id="pickCancel" type="button">Cancel</button></p>
+  <div id="map" role="application" aria-label="Map of truck stops, hazards and weather"></div>
+  <p class="small muted" id="mapNote">Zoom in to see truck stops, rest areas and showers. Shaded areas are active weather warnings.</p>
+</section>
+
+<!-- ALERTS -->
+<section class="view" id="v-alerts">
+  <div class="sign"><h1>Weather &amp; Hazards</h1><p>Live warnings from the National Weather Service, plus what drivers are seeing on the road right now.</p></div>
+  <div class="card stack">
+    <div class="row">
+      <h2 style="margin:0;flex:1 1 180px">Weather alerts</h2>
+      <label for="wxState" style="flex:0 1 150px">State<select id="wxState"></select></label>
+      <button class="btn pri" id="wxNear" type="button" style="align-self:flex-end">Near me</button>
+    </div>
+    <div id="forecast" hidden></div>
+    <div class="list" id="wxList"><p class="empty">Pick a state or tap Near me to see active warnings and the forecast.</p></div>
+    <p class="small muted">Source: National Weather Service. United States only.</p>
+  </div>
+  <div class="row"><h2 style="font-size:18px;flex:1 1 200px">Driver reports</h2>
+    <label for="alFilter" style="flex:0 1 170px">Show state<select id="alFilter"></select></label></div>
+  <details class="card" id="alertBox" hidden>
+    <summary>Report a hazard</summary>
+    <form class="stack" id="alertForm">
+      <div class="row">
+        <label for="alType">What is it<select id="alType"></select></label>
+        <label for="alRoad">Road<input type="text" id="alRoad" maxlength="20" placeholder="I-80" required></label>
+        <label for="alState" style="flex:0 1 90px">State<select id="alState" required></select></label>
+      </div>
+      <div class="row">
+        <label for="alDir" style="flex:0 1 120px">Direction<select id="alDir"><option value="">Both / n/a</option><option>NB</option><option>SB</option><option>EB</option><option>WB</option></select></label>
+        <label for="alMM" style="flex:0 1 120px">Mile marker<input type="number" id="alMM" min="0" max="999" placeholder="284"></label>
+        <label for="alNote">Details<input type="text" id="alNote" maxlength="200" placeholder="Black ice on the bridge deck"></label>
+      </div>
+      <div class="row locrow" data-for="hazard"><span class="small muted loctext">No map pin yet.</span><button class="btn" type="button" data-loc="gps">Use my location</button><button class="btn" type="button" data-loc="pick">Pick on map</button></div>
+      <div class="row"><button class="btn warn" type="submit">Send report</button><span class="small muted">Only report from a safe stop. Never type while rolling.</span></div>
+    </form>
+  </details>
+  <div class="list" id="alertList"></div>
+</section>
+
+<!-- CHAT -->
+<section class="view" id="v-chat">
+  <div class="sign"><h1>Chat</h1><p>Open rooms for everybody. Private messages go to one driver and nobody else on the network can read them.</p></div>
+  <p class="note" id="chatJoin" hidden><a href="#profile">Join or sign in</a> to chat with other drivers.</p>
+  <div class="chat" id="chatBox">
+    <div class="side">
+      <h4>Open rooms</h4><div id="roomList"></div>
+      <h4>Private messages</h4><div id="convList"></div>
+      <h4>Find a driver</h4>
+      <input type="text" id="driverQ" maxlength="24" placeholder="Search by handle" aria-label="Search drivers by handle" autocomplete="off">
+      <div id="driverResults"></div>
+    </div>
+    <div class="thread">
+      <div class="thead"><button class="btn ghost" id="chatBack" type="button" aria-label="Back to chat list">&larr;</button><div class="t"><b id="thTitle"></b><span id="thSub"></span></div>
+        <button class="btn ghost" id="thReport" type="button" hidden>Report</button><button class="btn ghost" id="thBlock" type="button" hidden>Block</button></div>
+      <div class="msgs" id="msgs"></div>
+      <form class="composer" id="chatForm" hidden><input type="text" id="chatInput" maxlength="2000" placeholder="Message" autocomplete="off" aria-label="Message"><button class="btn pri" type="submit">Send</button></form>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="view" id="v-services">
+  <div class="sign"><h1>Services</h1><p>Parts, tow, roadside, showers, lodging and parking. Spots drivers recommend, plus the national networks.</p></div>
+  <a class="btn pri" href="#map" style="align-self:flex-start">Open the map for truck stops, showers and rest areas near you</a>
+  <div class="chips" id="svcChips" role="group" aria-label="Filter services"></div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <h2 style="margin:0;flex:1 1 200px">Driver-recommended spots</h2>
+      <label for="svcState" style="flex:0 1 170px">State<select id="svcState"></select></label>
+    </div>
+    <div class="list" id="placeList"></div>
+    <details id="placeBox" style="margin-top:12px" hidden>
+      <summary>Add a spot you trust</summary>
+      <form class="stack" id="placeForm">
+        <div class="row">
+          <label for="plCat">Type<select id="plCat"></select></label>
+          <label for="plName">Name<input type="text" id="plName" maxlength="60" required placeholder="Shop, truck stop, motel or school"></label>
+        </div>
+        <div class="row">
+          <label for="plCity">City<input type="text" id="plCity" maxlength="40" required></label>
+          <label for="plState" style="flex:0 1 90px">State<select id="plState" required></select></label>
+          <label for="plRoad">Road and exit<input type="text" id="plRoad" maxlength="30" placeholder="I-40 Exit 140"></label>
+        </div>
+        <label for="plNote">Why it's good<input type="text" id="plNote" maxlength="200" placeholder="Clean showers, 24 hour shop, room to turn around"></label>
+        <div class="row locrow" data-for="place"><span class="small muted loctext">No map pin yet.</span><button class="btn" type="button" data-loc="gps">Use my location</button><button class="btn" type="button" data-loc="pick">Pick on map</button></div>
+        <div class="row"><button class="btn pri" type="submit">Add spot</button></div>
+      </form>
+    </details>
+  </div>
+  <h2 style="font-size:18px">National networks and directories</h2>
+  <div class="grid2" id="dirList"></div>
+  <p class="note">Hours, prices and parking rules change. Call ahead before you count on a shop, a shower or a room.</p>
+</section>
+
+<!-- ROOKIE -->
+<section class="view" id="v-rookie">
+  <div class="sign"><h1>Rookie Lane</h1><p>What veterans wish somebody had told them, and how to get your CDL.</p></div>
+  <div class="grid2 tips" id="tipList"></div>
+  <div class="card">
+    <h2>Getting your CDL</h2>
+    <ol class="steps">
+      <li><span>Be 21 to drive across state lines (18 in most states for in-state only) with a clean enough driving record.</span></li>
+      <li><span>Pass a DOT physical with a certified medical examiner and carry your medical card.</span></li>
+      <li><span>Pass the written tests at your state licensing office for a Commercial Learner's Permit. You hold it at least 14 days before the skills test.</span></li>
+      <li><span>Finish Entry-Level Driver Training with a school listed on the FMCSA Training Provider Registry. This has been federal law since February 2022.</span></li>
+      <li><span>Pass the skills test: pre-trip inspection, backing maneuvers and a road drive.</span></li>
+    </ol>
+    <p class="small muted" style="margin:12px 0 10px">Private schools commonly run $3,000 to $8,000 for 3 to 8 weeks. Carrier programs cost little up front but tie you to a contract. Read it before you sign.</p>
+    <div class="row">
+      <a class="btn pri" href="https://tpr.fmcsa.dot.gov/" target="_blank" rel="noopener">Find registered schools near you</a>
+      <a class="btn" href="https://www.careeronestop.org/" target="_blank" rel="noopener">Training grants (WIOA)</a>
+      <a class="btn" href="#chat" id="rookieRoom">Ask in the Rookie Lounge</a>
+    </div>
+  </div>
+  <div class="row">
+    <h2 style="font-size:18px;flex:1 1 200px">Trucking schools and paid training</h2>
+    <label for="schState" style="flex:0 1 170px">State<select id="schState"></select></label>
+  </div>
+  <div class="grid2" id="schList"></div>
+  <p class="note">Locations and terms change. Confirm with the school, and add local schools you'd vouch for under Services, Add a spot, CDL school.</p>
+</section>
+
+<!-- PROFILE -->
+<section class="view" id="v-profile">
+  <div class="sign"><h1>My Cab</h1><p>Your handle is how other drivers know you here.</p></div>
+
+  <div id="guestBox" class="stack">
+    <div class="chips" role="group" aria-label="Sign in or join"><button class="chip on" type="button" data-auth="join">Join</button><button class="chip" type="button" data-auth="login">Sign in</button></div>
+    <form class="card stack" id="joinForm">
+      <h2 style="margin:0">Join Mile Marker</h2>
+      <div class="row">
+        <label for="jnHandle">Handle<input type="text" id="jnHandle" maxlength="24" required placeholder="Rubber Duck" autocomplete="nickname"></label>
+        <label for="jnExp">Time behind the wheel<select id="jnExp"><option value="0">Student or first year</option><option value="1" selected>1 to 5 years</option><option value="5">5 to 15 years</option><option value="15">15 years or more</option></select></label>
+      </div>
+      <div class="row">
+        <label for="jnEmail">Email<input type="email" id="jnEmail" maxlength="120" required autocomplete="email"></label>
+        <label for="jnPass">Password<input type="password" id="jnPass" minlength="8" maxlength="200" required autocomplete="new-password"></label>
+      </div>
+      <label class="check" for="jnAgree"><input type="checkbox" id="jnAgree" required><span>I'm 18 or older and I agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</span></label>
+      <div class="row"><button class="btn pri" type="submit">Create my account</button></div>
+    </form>
+    <form class="card stack" id="loginForm" hidden>
+      <h2 style="margin:0">Sign in</h2>
+      <div class="row">
+        <label for="liEmail">Email<input type="email" id="liEmail" maxlength="120" required autocomplete="email"></label>
+        <label for="liPass">Password<input type="password" id="liPass" maxlength="200" required autocomplete="current-password"></label>
+      </div>
+      <div class="row"><button class="btn pri" type="submit">Sign in</button></div>
+    </form>
+  </div>
+
+  <div id="userBox" class="stack" hidden>
+    <form class="card stack" id="profForm">
+      <div class="row">
+        <label for="pfHandle">Handle<input type="text" id="pfHandle" maxlength="24" required></label>
+        <label for="pfExp">Time behind the wheel<select id="pfExp"><option value="0">Student or first year</option><option value="1">1 to 5 years</option><option value="5">5 to 15 years</option><option value="15">15 years or more</option></select></label>
+      </div>
+      <div class="row">
+        <label for="pfRig">What you run<input type="text" id="pfRig" maxlength="40" placeholder="Reefer, OTR"></label>
+        <label for="pfBase">Home base<input type="text" id="pfBase" maxlength="40" placeholder="Amarillo, TX"></label>
+      </div>
+      <div class="row"><button class="btn pri" type="submit">Save</button><span class="small muted" id="pfEmail"></span><span style="flex:1"></span><button class="btn" type="button" id="logoutBtn">Sign out</button></div>
+    </form>
+    <div class="card stack" id="adminBox" hidden><h2 style="margin:0">Reports to review</h2><div class="list" id="reportList"></div></div>
+    <div class="card stack"><h2 style="margin:0">Blocked drivers</h2><div class="list" id="blockList"></div></div>
+    <details class="card">
+      <summary>Delete my account</summary>
+      <form class="stack" id="deleteForm">
+        <p class="small">This removes your account and everything you posted: posts, replies, reports, spots and messages. It can't be undone.</p>
+        <label for="delPass">Your password<input type="password" id="delPass" required autocomplete="current-password"></label>
+        <div class="row"><button class="btn" type="submit" style="border-color:var(--crit);color:var(--crit)">Delete my account for good</button></div>
+      </form>
+    </details>
+  </div>
+
+  <div class="card stack">
+    <h2 style="margin:0">Privacy on Mile Marker</h2>
+    <p class="small">Posts, hazard reports, room chat and your handle are visible to everyone. Your email is never shown to other drivers.</p>
+    <p class="small">Private messages can only be opened by you and the driver you wrote to. Your location is used on your device to center the map and fetch weather, and is only saved when you pin a hazard or a spot.</p>
+    <p class="small"><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms and community rules</a></p>
+  </div>
+</section>
+</main>
+
+<aside id="rail">
+  <div class="card stack"><h2 style="margin:0">Weather where you are</h2><div id="railWx" class="small muted">Tap Near me under Alerts to load your forecast.</div></div>
+  <div class="card stack"><h2 style="margin:0">Before you roll</h2>
+    <a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a>
+    <a href="https://www.fhwa.dot.gov/trafficinfo/" target="_blank" rel="noopener">State 511 road conditions</a>
+    <a href="https://www.fmcsa.dot.gov/" target="_blank" rel="noopener">FMCSA rules and hours of service</a>
+  </div>
+</aside>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/data.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

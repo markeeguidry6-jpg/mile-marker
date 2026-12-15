@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mile Marker</title>
+<meta name="claude:search" content="Mile Marker is a social network app for truck drivers, like a Facebook for truckers. Drivers post to a shared feed, report road hazards and weather, talk in open chat rooms, and send private encrypted messages. It also has a directory of parts, towing, roadside help, showers, lodging and parking, plus beginner trucker tips and CDL trucking schools. Styled like green highway guide signs, with a bottom tab bar on phones and three columns on desktop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&family=Overpass+Mono:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: highway guide signs. Green sign panels head each view, amber diamonds mark hazards,
+   mile-marker plaques stand in for avatars. Three columns on desktop, bottom tab bar on phones. */
+:root{
+  --bg:#eceee9; --surface:#ffffff; --surface-2:#f3f5f0; --ink:#161a18; --muted:#59625d; --line:#d3d8d0;
+  --sign:#00694a; --sign-ink:#ffffff; --link:#00694a;
+  --amber:#f5b400; --amber-ink:#1a1400; --crit:#bf2a1f; --info:#1f5fa8;
+  --display:"Overpass","Arial Narrow",Arial,sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"Overpass Mono",ui-monospace,Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111415; --surface:#1a1e1f; --surface-2:#222728; --ink:#eceee9; --muted:#9ba59f; --line:#353b3c;
+    --sign:#0b7b57; --sign-ink:#ffffff; --link:#58d3a6;
+    --amber:#f5b400; --amber-ink:#1a1400; --crit:#ff7163; --info:#74b4ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111415; --surface:#1a1e1f; --surface-2:#222728; --ink:#eceee9; --muted:#9ba59f; --line:#353b3c;
+  --sign:#0b7b57; --sign-ink:#ffffff; --link:#58d3a6;
+  --amber:#f5b400; --amber-ink:#1a1400; --crit:#ff7163; --info:#74b4ff;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);padding-bottom:76px;overflow-wrap:anywhere}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+p{margin:0}
+a{color:var(--link)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:20;background:var(--sign);color:var(--sign-ink);display:flex;align-items:center;gap:12px;padding:8px 16px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand .plaque{font-size:11px}
+.brand b{white-space:nowrap;font:900 21px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;padding-top:3px}
+.topbar .sp{flex:1}
+.net{font:500 12px var(--mono);border:1.5px solid currentColor;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.net.bad{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+.mechip{display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;font:700 14px var(--display)}
+.mechip span.nm{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* mile-marker plaque (avatar) */
+.plaque{flex:none;width:34px;height:40px;background:var(--sign);color:var(--sign-ink);border:2px solid var(--sign-ink);outline:2px solid var(--sign);border-radius:5px;display:grid;place-items:center;font:700 13px/1 var(--mono);text-transform:uppercase;margin:2px}
+.plaque.sm{width:26px;height:30px;font-size:10px}
+.plaque.app{background:var(--amber);color:var(--amber-ink);border-color:var(--amber-ink);outline-color:var(--amber)}
+
+/* shell */
+.shell{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+main{min-width:0}
+#rail{display:none}
+nav#nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:flex}
+nav#nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 10px;text-decoration:none;color:var(--muted);font:700 11px var(--display);position:relative}
+nav#nav a svg{width:22px;height:22px}
+nav#nav a.on{color:var(--link)}
+nav#nav a.on::before{content:"";position:absolute;top:0;left:20%;right:20%;height:3px;background:var(--link);border-radius:0 0 3px 3px}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--crit);color:#fff;font:700 10px var(--mono);border-radius:99px;padding:1px 5px}
+@media (min-width:860px){
+  body{padding-bottom:0}
+  .shell{grid-template-columns:200px minmax(0,1fr)}
+  nav#nav{position:sticky;top:72px;align-self:start;flex-direction:column;background:none;border:0;gap:4px}
+  nav#nav a{flex-direction:row;gap:12px;padding:10px 12px;font-size:15px;border-radius:var(--r);justify-content:flex-start}
+  nav#nav a.on{background:var(--surface);box-shadow:inset 4px 0 0 var(--link)}
+  nav#nav a.on::before{display:none}
+  .badge{position:static;margin-left:auto}
+}
+@media (min-width:1160px){
+  .shell{grid-template-columns:200px minmax(0,1fr) 290px}
+  #rail{display:flex;flex-direction:column;gap:16px;position:sticky;top:72px;align-self:start;max-height:calc(100vh - 90px);overflow:auto}
+}
+
+/* views */
+.view{display:none;flex-direction:column;gap:14px;max-width:760px}
+.view.on{display:flex}
+#v-chat.view{max-width:none}
+.sign{background:var(--sign);color:var(--sign-ink);border:2.5px solid var(--sign-ink);outline:3px solid var(--sign);border-radius:12px;margin:3px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 18px}
+.sign h1{font-weight:900;font-size:clamp(24px,5vw,32px);text-transform:uppercase;letter-spacing:.01em}
+.sign p{font-size:15px;opacity:.95;flex:1 1 260px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.card h2{font-size:18px;font-weight:700;margin-bottom:8px}
+.card h3{font-size:16px;font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stack{display:flex;flex-direction:column;gap:10px}
+.list{display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.note{background:var(--surface-2);border:1px dashed var(--line);border-radius:var(--r);padding:10px 14px;font-size:14px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:22px 10px}
+
+/* controls */
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 14px;font:700 14px var(--display);cursor:pointer;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--link)}
+.btn.pri{background:var(--sign);border-color:var(--sign);color:var(--sign-ink)}
+.btn.warn{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted);padding:5px 8px}
+.btn.on{color:var(--link);border-color:var(--link)}
+.btn{flex:none}
+.stack>label{flex:none}
+@media (max-width:520px){.mechip .nm{display:none}}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input[type=text],input[type=number],select,textarea{background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+textarea{resize:vertical;min-height:70px}
+label{font:700 13px var(--display);color:var(--muted);display:flex;flex-direction:column;gap:3px;flex:1 1 150px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 12px;font:700 13px var(--display);cursor:pointer;color:var(--muted)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill{font:700 11px var(--mono);border-radius:4px;padding:2px 6px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.pill.rookie{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+details>summary{cursor:pointer;font:700 15px var(--display)}
+details[open]>summary{margin-bottom:10px}
+
+/* hazard strip + diamonds */
+.strip{display:flex;align-items:center;gap:12px;background:var(--amber);color:var(--amber-ink);border-radius:var(--r);padding:10px 14px;text-decoration:none;font-weight:600}
+.strip b{font-family:var(--display)}
+.diamond{flex:none;width:26px;height:26px;margin:6px;transform:rotate(45deg);background:var(--amber);border:2.5px solid var(--amber-ink);border-radius:4px;display:grid;place-items:center}
+.diamond i{transform:rotate(-45deg);font:900 15px/1 var(--display);font-style:normal;color:var(--amber-ink);padding-top:2px}
+.diamond.crit{background:var(--crit);border-color:#fff;outline:2px solid var(--crit)}
+.diamond.crit i{color:#fff}
+.diamond.info{background:var(--info);border-color:#fff;outline:2px solid var(--info);transform:none;border-radius:4px}
+.diamond.info i{transform:none;color:#fff}
+.alert{display:flex;gap:12px;align-items:flex-start}
+.alert.crit{border-left:5px solid var(--crit)}
+.alert.warn{border-left:5px solid var(--amber)}
+.alert.info{border-left:5px solid var(--info)}
+.alert.old{opacity:.65}
+.alert .where{font:700 17px var(--display)}
+.alert .mm{font:700 13px var(--mono);background:var(--sign);color:var(--sign-ink);border-radius:3px;padding:1px 6px}
+
+/* posts */
+.post header{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.post header .who{flex:1;min-width:0}
+.post header .who b{font:700 16px var(--display)}
+.post header .meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.post .text{white-space:pre-wrap;font-size:17px;max-width:65ch}
+.post .actions{display:flex;gap:6px;align-items:center;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.comments{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.comments:empty{display:none}
+.cmt{display:flex;gap:8px;align-items:flex-start}
+.cmt .bub{background:var(--surface-2);border-radius:10px;padding:6px 10px;font-size:15px;min-width:0}
+.cmt .bub b{font:700 14px var(--display)}
+.cform{display:flex;gap:8px;margin-top:10px}
+
+/* chat */
+.chat{display:grid;grid-template-columns:minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;height:clamp(440px,72vh,760px)}
+.chat .side{overflow:auto;padding:10px;display:flex;flex-direction:column;gap:4px;min-height:0}
+.chat .side h4{font:700 12px var(--mono);text-transform:uppercase;color:var(--muted);padding:10px 8px 4px}
+.chat .item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;border:0;background:none;text-align:left;cursor:pointer;width:100%}
+.chat .item:hover{background:var(--surface-2)}
+.chat .item.on{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--link)}
+.chat .item .t{flex:1;min-width:0}
+.chat .item .t b{font:700 15px var(--display);display:block}
+.chat .item .t span{font-size:13px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat .dot{width:10px;height:10px;border-radius:50%;background:var(--crit);flex:none}
+.hash{flex:none;width:34px;height:34px;border-radius:8px;background:var(--surface-2);border:1.5px solid var(--line);display:grid;place-items:center;font:700 13px var(--mono)}
+.chat .thread{display:none;flex-direction:column;min-height:0;min-width:0}
+.chat.open .side{display:none}
+.chat.open .thread{display:flex}
+.thead{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.thead .t{flex:1;min-width:0}
+.thead .t b{font:700 16px var(--display);display:block}
+.thead .t span{font-size:13px;color:var(--muted)}
+.lock{font:700 11px var(--mono);color:var(--link);border:1.5px solid var(--link);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.msg{display:flex;gap:8px;align-items:flex-end;max-width:85%}
+.msg .bub{background:var(--surface-2);border-radius:12px 12px 12px 3px;padding:7px 11px;min-width:0;white-space:pre-wrap}
+.msg .bub b{font:700 13px var(--display);display:block}
+.msg .bub time{font:500 11px var(--mono);color:var(--muted);display:block;margin-top:2px}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg.me .bub{background:var(--sign);color:var(--sign-ink);border-radius:12px 12px 3px 12px}
+.msg.me .bub time{color:inherit;opacity:.8}
+.composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+@media (min-width:700px){
+  .chat{grid-template-columns:270px minmax(0,1fr)}
+  .chat .side,.chat.open .side{display:flex;border-right:1px solid var(--line)}
+  .chat .thread{display:flex}
+  #chatBack{display:none}
+}
+
+/* directory */
+.dir h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.dir p{font-size:15px}
+.dir .foot{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:10px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:5px;background:var(--sign);color:var(--sign-ink);font:700 14px/28px var(--mono);text-align:center}
+.tips ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;z-index:50;max-width:min(92vw,480px);text-align:center}
+@media (prefers-reduced-motion:no-preference){.btn,.chip,.item{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#feed"><span class="plaque">MM</span><b>Mile Marker</b></a>
+  <span class="sp"></span>
+  <span class="net" id="net">Connecting</span>
+  <a class="mechip" href="#profile" id="meChip" hidden><span class="plaque sm" id="mePlaque"></span><span class="nm" id="meName"></span></a>
+</header>
+
+<div class="shell">
+<nav id="nav" aria-label="Sections">
+  <a href="#feed" data-v="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Feed</a>
+  <a href="#alerts" data-v="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v5M12 16v.5"/></svg>Hazards</a>
+  <a href="#chat" data-v="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></a>
+  <a href="#services" data-v="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/></svg>Services</a>
+  <a href="#rookie" data-v="rookie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/></svg>Rookies</a>
+  <a href="#profile" data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Me</a>
+</nav>
+
+<main>
+<!-- FEED -->
+<section class="view" id="v-feed">
+  <div class="sign"><h1>The Yard</h1><p>Road talk, questions and shout-outs from drivers on the network.</p></div>
+  <a class="strip" href="#alerts" id="strip" hidden><span class="diamond"><i>!</i></span><span id="stripText"></span></a>
+  <div class="note" id="netNote" hidden></div>
+  <form class="card stack" id="postForm">
+    <label for="postText">Post to the yard
+      <textarea id="postText" maxlength="1000" placeholder="What's it like out there, driver?" required></textarea></label>
+    <div class="row">
+      <label for="postTag" style="flex:0 1 190px">Topic
+        <select id="postTag"></select></label>
+      <span style="flex:1"></span>
+      <button class="btn pri" type="submit" id="postBtn">Post</button>
+    </div>
+  </form>
+  <div class="chips" id="feedChips" role="group" aria-label="Filter posts by topic"></div>
+  <div class="list" id="feedList"></div>
+  <article class="card post" id="welcome">
+    <header><span class="plaque app">MM</span><div class="who"><b>Mile Marker</b><div class="meta"><span class="pill">Pinned</span></div></div></header>
+    <p class="text">Welcome to the yard. Post what you see out there, ask what you need to know, and look out for each other.
+
+Hazards: report ice, wrecks and closures so the next driver knows.
+Chat: open rooms for everybody, private messages for one driver only.
+Services: parts, tow, roadside, showers, lodging and parking.
+Rookies: tips from the seat and where to get your CDL.</p>
+  </article>
+</section>
+
+<!-- ALERTS -->
+<section class="view" id="v-alerts">
+  <div class="sign"><h1>Hazards &amp; Weather</h1><p>Driver-reported, like the CB but written down. Reports stay active for 12 hours unless a driver confirms or clears them.</p></div>
+  <details class="card" id="alertBox">
+    <summary>Report a hazard</summary>
+    <form class="stack" id="alertForm">
+      <div class="row">
+        <label for="alType">What is it<select id="alType"></select></label>
+        <label for="alRoad">Road<input type="text" id="alRoad" maxlength="20" placeholder="I-80" required></label>
+        <label for="alState" style="flex:0 1 90px">State<select id="alState" required></select></label>
+      </div>
+      <div class="row">
+        <label for="alDir" style="flex:0 1 120px">Direction<select id="alDir"><option value="">Both / n/a</option><option>NB</option><option>SB</option><option>EB</option><option>WB</option></select></label>
+        <label for="alMM" style="flex:0 1 120px">Mile marker<input type="number" id="alMM" min="0" max="999" placeholder="284"></label>
+        <label for="alNote">Details<input type="text" id="alNote" maxlength="200" placeholder="Black ice on the bridge deck, trucks spinning out"></label>
+      </div>
+      <div class="row"><button class="btn warn" type="submit">Send report</button><span class="small muted">Only report from a safe stop. Never type while rolling.</span></div>
+    </form>
+  </details>
+  <div class="row">
+    <label for="alFilter" style="flex:0 1 200px">Show state<select id="alFilter"></select></label>
+  </div>
+  <div class="list" id="alertList"></div>
+  <div class="card">
+    <h2>Official sources</h2>
+    <p class="small muted" style="margin-bottom:10px">Driver reports are a heads-up, not a forecast. Check these before you roll.</p>
+    <div class="row">
+      <a class="btn" href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a>
+      <a class="btn" href="https://www.spc.noaa.gov/" target="_blank" rel="noopener">Storm Prediction Center</a>
+      <a class="btn" href="https://www.fhwa.dot.gov/trafficinfo/" target="_blank" rel="noopener">State 511 road conditions</a>
+    </div>
+  </div>
+</section>
+
+<!-- CHAT -->
+<section class="view" id="v-chat">
+  <div class="sign"><h1>Chat</h1><p>Open rooms for everybody. Private messages are encrypted so only you and the other driver can read them.</p></div>
+  <div class="chat" id="chatBox">
+    <div class="side" id="chatSide"></div>
+    <div class="thread">
+      <div class="thead"><button class="btn ghost" id="chatBack" type="button" aria-label="Back to chat list">&larr;</button><div class="t"><b id="thTitle"></b><span id="thSub"></span></div><span class="lock" id="thLock" hidden>ENCRYPTED</span></div>
+      <div class="msgs" id="msgs"></div>
+      <form class="composer" id="chatForm"><input type="text" id="chatInput" maxlength="2000" placeholder="Message" autocomplete="off" aria-label="Message"><button class="btn pri" type="submit">Send</button></form>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="view" id="v-services">
+  <div class="sign"><h1>Services</h1><p>Parts, tow, roadside, showers, lodging and parking. Spots drivers recommend, plus the national networks.</p></div>
+  <div class="chips" id="svcChips" role="group" aria-label="Filter services"></div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <h2 style="margin:0;flex:1 1 200px">Driver-recommended spots</h2>
+      <label for="svcState" style="flex:0 1 170px">State<select id="svcState"></select></label>
+    </div>
+    <div class="list" id="placeList"></div>
+    <details id="placeBox" style="margin-top:12px">
+      <summary>Add a spot you trust</summary>
+      <form class="stack" id="placeForm">
+        <div class="row">
+          <label for="plCat">Type<select id="plCat"></select></label>
+          <label for="plName">Name<input type="text" id="plName" maxlength="60" required placeholder="Shop, truck stop, motel or school"></label>
+        </div>
+        <div class="row">
+          <label for="plCity">City<input type="text" id="plCity" maxlength="40" required></label>
+          <label for="plState" style="flex:0 1 90px">State<select id="plState" required></select></label>
+          <label for="plRoad">Road and exit<input type="text" id="plRoad" maxlength="30" placeholder="I-40 Exit 140"></label>
+        </div>
+        <label for="plNote">Why it's good<input type="text" id="plNote" maxlength="200" placeholder="Clean showers, 24 hour shop, room to turn around"></label>
+        <div class="row"><button class="btn pri" type="submit">Add spot</button></div>
+      </form>
+    </details>
+  </div>
+  <h2 style="font-size:18px">National networks and directories</h2>
+  <div class="grid2" id="dirList"></div>
+  <p class="note">Hours, prices and parking rules change. Call ahead before you count on a shop, a shower or a room.</p>
+</section>
+
+<!-- ROOKIE -->
+<section class="view" id="v-rookie">
+  <div class="sign"><h1>Rookie Lane</h1><p>What veterans wish somebody had told them, and how to get your CDL.</p></div>
+  <div class="grid2 tips" id="tipList"></div>
+  <div class="card">
+    <h2>Getting your CDL</h2>
+    <ol class="steps">
+      <li><span>Be 21 to drive across state lines (18 in most states for in-state only) with a clean enough driving record.</span></li>
+      <li><span>Pass a DOT physical with a certified medical examiner and carry your medical card.</span></li>
+      <li><span>Pass the written tests at your state licensing office for a Commercial Learner's Permit. You hold it at least 14 days before the skills test.</span></li>
+      <li><span>Finish Entry-Level Driver Training with a school listed on the FMCSA Training Provider Registry. This has been federal law since February 2022.</span></li>
+      <li><span>Pass the skills test: pre-trip inspection, backing maneuvers and a road drive.</span></li>
+    </ol>
+    <p class="small muted" style="margin:12px 0 10px">Private schools commonly run $3,000 to $8,000 for 3 to 8 weeks. Carrier programs cost little up front but tie you to a contract. Read it before you sign.</p>
+    <div class="row">
+      <a class="btn pri" href="https://tpr.fmcsa.dot.gov/" target="_blank" rel="noopener">Find registered schools near you</a>
+      <a class="btn" href="https://www.careeronestop.org/" target="_blank" rel="noopener">Training grants (WIOA)</a>
+      <a class="btn" href="#chat" id="rookieRoom">Ask in the Rookie Lounge</a>
+    </div>
+  </div>
+  <div class="row">
+    <h2 style="font-size:18px;flex:1 1 200px">Trucking schools and paid training</h2>
+    <label for="schState" style="flex:0 1 170px">State<select id="schState"></select></label>
+  </div>
+  <div class="grid2" id="schList"></div>
+  <p class="note">Locations and terms change. Confirm with the school, and add local schools you'd vouch for under Services, Add a spot, CDL school.</p>
+</section>
+
+<!-- PROFILE -->
+<section class="view" id="v-profile">
+  <div class="sign"><h1>My Cab</h1><p>Your handle is how other drivers know you here.</p></div>
+  <form class="card stack" id="profForm">
+    <div class="row">
+      <label for="pfHandle">Handle<input type="text" id="pfHandle" maxlength="24" required placeholder="Rubber Duck"></label>
+      <label for="pfExp">Time behind the wheel<select id="pfExp"><option value="0">Student or first year</option><option value="1">1 to 5 years</option><option value="5">5 to 15 years</option><option value="15">15 years or more</option></select></label>
+    </div>
+    <div class="row">
+      <label for="pfRig">What you run<input type="text" id="pfRig" maxlength="40" placeholder="Reefer, OTR"></label>
+      <label for="pfBase">Home base<input type="text" id="pfBase" maxlength="40" placeholder="Amarillo, TX"></label>
+    </div>
+    <div class="row"><button class="btn pri" type="submit" id="pfBtn">Save</button><span class="small muted" id="pfMsg"></span></div>
+  </form>
+  <div class="card stack">
+    <h2 style="margin:0">Privacy on Mile Marker</h2>
+    <p class="small">Posts, hazard reports, room chat and your handle are visible to every driver who can open this app.</p>
+    <p class="small">Private messages are locked on your device before they are sent and can only be unlocked by you and the driver you wrote to. Other drivers can see that a conversation exists, but not what it says.</p>
+    <p class="small muted" id="keyState"></p>
+  </div>
+  <div class="card"><h2>Drivers on the network</h2><div class="list" id="driverList"></div></div>
+</section>
+</main>
+
+<aside id="rail">
+  <div class="card"><h2>Drivers on the network</h2><div class="list" id="railDrivers"></div></div>
+  <div class="card stack"><h2 style="margin:0">Before you roll</h2>
+    <a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a>
+    <a href="https://www.fhwa.dot.gov/trafficinfo/" target="_blank" rel="noopener">State 511 road conditions</a>
+    <a href="https://www.fmcsa.dot.gov/" target="_blank" rel="noopener">FMCSA rules and hours of service</a>
+  </div>
+</aside>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+/* ---------- static data ---------- */
+const STATES="AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
+const TAGS=["Road talk","Question","Equipment","Parking","Shout-out"];
+const ROOMS=[
+  {id:"ch19",name:"Channel 19",sub:"Open road talk",mark:"19"},
+  {id:"rookie",name:"Rookie Lounge",sub:"No dumb questions",mark:"L"},
+  {id:"shop",name:"Shop Talk",sub:"Breakdowns and fixes",mark:"FX"},
+  {id:"offduty",name:"Off Duty",sub:"Food, family, everything else",mark:"10"}
+];
+const ALERT_TYPES=[
+  {id:"closed",label:"Road closed",sev:"crit"},{id:"crash",label:"Crash",sev:"crit"},{id:"ice",label:"Ice or snow",sev:"crit"},
+  {id:"wind",label:"High wind",sev:"warn"},{id:"fog",label:"Fog or low visibility",sev:"warn"},{id:"flood",label:"Water on road",sev:"warn"},
+  {id:"work",label:"Construction backup",sev:"warn"},{id:"debris",label:"Debris in lane",sev:"warn"},
+  {id:"scale",label:"Weigh station open",sev:"info"},{id:"parking",label:"Parking full",sev:"info"},{id:"other",label:"Other",sev:"warn"}
+];
+const CATS=[{id:"parts",label:"Parts"},{id:"tow",label:"Towing"},{id:"roadside",label:"Roadside"},{id:"shower",label:"Showers"},{id:"lodging",label:"Lodging"},{id:"parking",label:"Parking"},{id:"school",label:"CDL school"}];
+const DIRECTORY=[
+  {c:"parts",n:"FleetPride",d:"Heavy-duty parts distributor with branches across the country, plus service centers in many markets.",u:"https://www.fleetpride.com/"},
+  {c:"parts",n:"TruckPro",d:"Heavy-duty parts stores and service shops. Brakes, drivetrain, lighting and trailer parts.",u:"https://www.truckpro.com/"},
+  {c:"parts",n:"Rush Truck Centers",d:"Large dealer network for parts, warranty work and service on major truck makes.",u:"https://www.rushtruckcenters.com/"},
+  {c:"parts",n:"FinditParts",d:"Online heavy-duty parts catalog. Useful for looking up a part number before you call a counter.",u:"https://www.finditparts.com/"},
+  {c:"tow",n:"Truckdown",d:"Directory of heavy tow, mobile repair, tire and trailer service searchable by location.",u:"https://www.truckdown.com/"},
+  {c:"tow",n:"NTTS Breakdown",d:"Breakdown directory of towing and repair vendors along your route.",u:"https://www.nttsbreakdown.com/"},
+  {c:"tow",n:"FindTruckService",d:"Searchable listings for heavy towing, mobile mechanics and tire service.",u:"https://www.findtruckservice.com/"},
+  {c:"roadside",n:"TA Truck Service RoadSquad",d:"Emergency roadside repair and tire service run out of TA and Petro shops, around the clock.",u:"https://www.ta-petro.com/"},
+  {c:"roadside",n:"Love's Truck Care and Speedco",d:"Roadside assistance, tires, oil changes and light mechanical work at Love's locations.",u:"https://www.loves.com/"},
+  {c:"roadside",n:"Tire maker emergency service",d:"Goodyear and Michelin both run 24 hour commercial tire roadside programs through their dealer networks.",u:"https://www.goodyeartrucktires.com/"},
+  {c:"shower",n:"Pilot Flying J",d:"Private showers at most travel centers. Fuel purchases earn shower credits through the rewards app.",u:"https://www.pilotflyingj.com/"},
+  {c:"shower",n:"Love's Travel Stops",d:"Private showers at most stops. Shower credits come with fuel through the rewards program.",u:"https://www.loves.com/"},
+  {c:"shower",n:"TA and Petro",d:"Showers, laundry and driver lounges, with sit-down restaurants at many sites.",u:"https://www.ta-petro.com/"},
+  {c:"shower",n:"Sapp Bros",d:"Travel centers through the Midwest and Mountain West, many along I-80. Showers and shops.",u:"https://www.sappbros.net/"},
+  {c:"shower",n:"Iowa 80",d:"Walcott, Iowa at I-80 Exit 284. Bills itself as the world's largest truck stop: showers, barber, dentist, movie theater.",u:"https://iowa80truckstop.com/"},
+  {c:"lodging",n:"Little America",d:"Hotel and travel center stops out West, including Flagstaff AZ, Cheyenne WY and Little America WY on I-80.",u:"https://www.littleamerica.com/"},
+  {c:"lodging",n:"Motel 6",d:"Budget rooms near many interstates. Truck parking varies by property, so call the front desk first.",u:"https://www.motel6.com/"},
+  {c:"lodging",n:"Red Roof",d:"Budget chain with truck parking at some properties. Ask about bobtail versus full rig parking.",u:"https://www.redroof.com/"},
+  {c:"parking",n:"State rest areas and TPIMS signs",d:"Several Midwest states post live open-space counts on roadside signs ahead of rest areas. Plan to be parked by late afternoon.",u:"https://www.fhwa.dot.gov/trafficinfo/"},
+  {c:"parking",n:"Truck stop reserved parking",d:"The big chains sell reserved spots through their apps. Worth it in the Northeast and near big metros.",u:"https://www.pilotflyingj.com/"}
+];
+const SCHOOLS=[
+  {n:"Roadmaster Drivers School",k:"Private school",w:"Campuses in more than a dozen cities",s:["FL","TX","OH","PA","TN","GA","NC","AZ","CA","MO","IN"],d:"Owned by Werner Enterprises. Around four weeks of full-time training.",u:"https://www.roadmaster.com/"},
+  {n:"160 Driving Academy",k:"Private school",w:"Chicago based, locations in many states",s:[],d:"One of the largest school networks in the country. Check the site for the nearest yard.",u:"https://www.160drivingacademy.com/"},
+  {n:"Sage Truck Driving Schools",k:"Private school",w:"Campuses in multiple states",s:[],d:"Known for one-on-one time behind the wheel. Often partners with community colleges.",u:"https://www.sageschools.com/"},
+  {n:"Community and technical colleges",k:"Public college",w:"Nearly every state",s:[],d:"Usually the lowest cost and eligible for financial aid, WIOA grants and GI Bill benefits. Fox Valley Technical College in Appleton, WI is a well-known example.",u:"https://tpr.fmcsa.dot.gov/"},
+  {n:"Prime Inc.",k:"Carrier paid training",w:"Springfield, MO",s:["MO","UT","PA"],d:"Get your permit, then train on the road with an instructor. Contract commitment applies.",u:"https://www.primeinc.com/"},
+  {n:"Roehl Transport",k:"Carrier paid training",w:"Marshfield, WI",s:["WI"],d:"Get Your CDL program hires you as an employee and pays you while you train.",u:"https://www.roehl.jobs/"},
+  {n:"CRST",k:"Carrier paid training",w:"Cedar Rapids, IA",s:["IA"],d:"Sponsored training that leads into team driving. Read the contract length and payback terms.",u:"https://www.crst.com/"},
+  {n:"Stevens Transport",k:"Carrier paid training",w:"Dallas, TX",s:["TX"],d:"Refrigerated carrier that sponsors new drivers through partner schools.",u:"https://www.stevenstransport.com/"},
+  {n:"C.R. England",k:"Carrier paid training",w:"Salt Lake City, UT",s:["UT"],d:"Runs Premier Truck Driving Schools for new drivers headed into its fleet.",u:"https://www.crengland.com/"},
+  {n:"Swift Transportation",k:"Carrier paid training",w:"Phoenix, AZ",s:["AZ"],d:"Swift Academy sites train new drivers for the largest truckload fleet in the country.",u:"https://www.swifttrans.com/"},
+  {n:"Schneider",k:"Tuition reimbursement",w:"Green Bay, WI",s:["WI"],d:"Pays back tuition in monthly installments for graduates of approved schools who hire on.",u:"https://schneiderjobs.com/"}
+];
+const TIPS=[
+  {h:"Before you move",t:["Do a real pre-trip every day: tires, lights, brakes, fifth wheel, leaks. Fifteen minutes beats a roadside inspection.","Tug test after every hook. Look at the jaws with a flashlight, not just the release handle.","Know your height. Most trailers are 13 ft 6 in. Read every bridge sign yourself and don't trust a car GPS.","Check your tandems and weights before you leave the shipper. 80,000 lb gross, 12,000 steer, 34,000 on each tandem group."]},
+  {h:"Backing",t:["G.O.A.L. Get out and look. Nobody ever hit anything while standing behind the trailer looking.","Go slow. If it feels wrong, stop, pull up and start over. Pull-ups are free.","Back from the driver side whenever you can so you can see the trailer.","Ignore the audience. Every driver watching did the same thing their first year."]},
+  {h:"Hours and trip planning",t:["Know the basics cold: 11 hours driving, inside a 14 hour window, after 10 hours off. 30 minute break after 8 hours of driving. 70 hours in 8 days.","Plan your parking before you start, with a backup. Lots fill by late afternoon, earlier in the Northeast.","Leave a cushion. Shippers run late, scales back up, weather happens.","Write down the receiver's hours and whether they allow overnight parking."]},
+  {h:"On the road",t:["Leave seven seconds or more of following distance. Double it in rain, more on snow.","Chain laws are real in the mountain states. Carry chains in season and know how to hang them before you need to.","Empty trailers and high wind don't mix. If the trailer is walking, park it.","On a downgrade pick your gear at the top. Slow, light, steady braking. The runaway ramp is there to be used."]},
+  {h:"Money and paperwork",t:["Read any training contract or lease before signing. Lease-purchase deals rarely favor the rookie.","Keep every receipt and learn how per diem works at tax time.","Never pay someone up front for a job, a load or a parking spot you found online.","Protect your record. Your MVR, PSP and DAC reports follow you to every job."]},
+  {h:"Taking care of yourself",t:["Sleep is safety equipment. If you're tired, park. No load is worth it.","Walk a few laps of the lot at every stop. Pack real food and water in the truck.","Lock up, park in lit areas, and don't talk about your load on the radio or online.","Call home. The road is easier when somebody knows where you are."]}
+];
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ago=ts=>{const s=Math.max(0,(Date.now()-ts)/1000);if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+" min ago";if(s<86400)return Math.floor(s/3600)+" hr ago";return Math.floor(s/86400)+" d ago"};
+const clock=ts=>new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+const opts=(arr,first)=>(first?`<option value="">${esc(first)}</option>`:"")+arr.map(a=>typeof a==="string"?`<option>${esc(a)}</option>`:`<option value="${esc(a.id)}">${esc(a.label)}</option>`).join("");
+let toastT;
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4200)}
+function fail(e,what){console.error(e);const c=e&&e.code;toast(c==="quota_exceeded"?"The network is full. Old posts need to be cleared before new ones fit.":c==="invalid_argument"?`Couldn't ${what}. You may have view-only access.`:`Couldn't ${what}. Check your signal and try again.`)}
+const queues={};
+function enqueue(key,fn){const p=(queues[key]||Promise.resolve()).then(fn);queues[key]=p.catch(()=>{});return p}
+
+/* ---------- state ---------- */
+let db=null,user=null,me=null,isOwner=false,canWrite=true;
+let drivers={},driversLoaded=false,profNames={};
+let posts=[],alerts=[],places=[];
+let feedTag="",svcCat="";
+const postNodes=new Map();
+let chat={kind:"room",id:"ch19"},roomDoc=null,roomUnsub=null;
+let dms={},dmA={},dmB={};
+const plain=new Map();
+let priv=null,myPub=null,keyNote="";
+const sharedKeys=new Map();
+const marked={};
+
+const nameOf=id=>id==="app"?"Mile Marker":(drivers[id]&&drivers[id].handle)||profNames[id]||"Driver";
+const initials=id=>{const n=nameOf(id).replace(/[^A-Za-z0-9 ]/g,"").trim().split(/\s+/);return ((n[0]||"D")[0]+(n[1]?n[1][0]:(n[0]||"")[1]||"")).toUpperCase()};
+const plaque=(id,sm)=>`<span class="plaque${sm?" sm":""}" aria-hidden="true">${esc(initials(id))}</span>`;
+const rookiePill=id=>drivers[id]&&drivers[id].exp==="0"&&drivers[id].handle?` <span class="pill rookie">Rookie</span>`:"";
+
+/* ---------- routing ---------- */
+const VIEWS=["feed","alerts","chat","services","rookie","profile"];
+function route(){
+  let v=location.hash.slice(1);if(!VIEWS.includes(v))v="feed";
+  VIEWS.forEach(x=>$("#v-"+x).classList.toggle("on",x===v));
+  document.querySelectorAll("#nav a").forEach(a=>{const on=a.dataset.v===v;a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
+  if(v==="chat"){renderChat();markSeen()}
+}
+window.addEventListener("hashchange",route);
+
+/* ---------- static renders ---------- */
+function initStatic(){
+  $("#postTag").innerHTML=opts(TAGS);
+  $("#alType").innerHTML=opts(ALERT_TYPES);
+  $("#alState").innerHTML=opts(STATES,"--");
+  $("#plState").innerHTML=opts(STATES,"--");
+  $("#plCat").innerHTML=opts(CATS);
+  $("#alFilter").innerHTML=opts(STATES,"All states");
+  $("#svcState").innerHTML=opts(STATES,"All states");
+  $("#schState").innerHTML=opts(STATES,"All states");
+  $("#feedChips").innerHTML=`<button class="chip on" data-t="" type="button">Everything</button>`+TAGS.map(t=>`<button class="chip" data-t="${esc(t)}" type="button">${esc(t)}</button>`).join("");
+  $("#svcChips").innerHTML=`<button class="chip on" data-c="" type="button">All</button>`+CATS.filter(c=>c.id!=="school").map(c=>`<button class="chip" data-c="${c.id}" type="button">${esc(c.label)}</button>`).join("");
+  $("#tipList").innerHTML=TIPS.map(g=>`<div class="card"><h2>${esc(g.h)}</h2><ul>${g.t.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("");
+  renderDir();renderSchools();renderPlaces();renderAlerts();renderFeed();renderDrivers();renderChat();
+}
+const catLabel=c=>(CATS.find(x=>x.id===c)||{label:"Other"}).label;
+function renderDir(){
+  $("#dirList").innerHTML=DIRECTORY.filter(d=>!svcCat||d.c===svcCat).map(d=>`<div class="card dir"><h3>${esc(d.n)} <span class="pill">${esc(catLabel(d.c))}</span></h3><p>${esc(d.d)}</p><div class="foot"><a class="btn" href="${esc(d.u)}" target="_blank" rel="noopener">Open site</a></div></div>`).join("");
+}
+function placeCard(p){
+  const mine=me&&(p.u===me||isOwner);
+  return `<div class="dir" data-id="${esc(p.id)}" style="border-top:1px solid var(--line);padding-top:10px"><h3>${esc(p.name)} <span class="pill">${esc(catLabel(p.cat))}</span></h3><p><b>${esc(p.city)}, ${esc(p.state)}</b>${p.road?" &middot; "+esc(p.road):""}</p>${p.note?`<p>${esc(p.note)}</p>`:""}<div class="foot">Added by ${esc(nameOf(p.u))} &middot; ${ago(p.ts)}${mine?` <button class="btn ghost" data-act="delplace" type="button">Remove</button>`:""}</div></div>`;
+}
+function renderPlaces(){
+  const st=$("#svcState").value;
+  const l=places.filter(p=>p.cat!=="school"&&(!svcCat||p.cat===svcCat)&&(!st||p.state===st));
+  $("#placeList").innerHTML=l.length?l.map(placeCard).join(""):`<p class="empty">No driver-recommended spots here yet. Know a good one? Add it below.</p>`;
+}
+function renderSchools(){
+  const st=$("#schState").value;
+  const stat=SCHOOLS.filter(s=>!st||!s.s.length||s.s.includes(st)).map(s=>`<div class="card dir"><h3>${esc(s.n)}</h3><p><span class="pill">${esc(s.k)}</span> <b>${esc(s.w)}</b></p><p>${esc(s.d)}</p><div class="foot"><a class="btn" href="${esc(s.u)}" target="_blank" rel="noopener">Open site</a></div></div>`);
+  const added=places.filter(p=>p.cat==="school"&&(!st||p.state===st)).map(p=>`<div class="card">${placeCard(p).replace('style="border-top:1px solid var(--line);padding-top:10px"','')}</div>`);
+  $("#schList").innerHTML=added.concat(stat).join("");
+}
+
+/* ---------- feed ---------- */
+function makePostNode(p){
+  const n=document.createElement("article");n.className="card post";n.dataset.id=p.id;
+  n.innerHTML=`<header></header><p class="text"></p><div class="actions"><button class="btn ghost" data-act="like" type="button"></button><span class="small muted cc"></span><span style="flex:1"></span><button class="btn ghost" data-act="dm" type="button">Message privately</button><button class="btn ghost" data-act="del" type="button">Delete</button></div><div class="comments"></div><form class="cform"><input type="text" id="c-${esc(p.id)}" maxlength="400" placeholder="Reply" aria-label="Reply to this post" autocomplete="off"><button class="btn" type="submit">Reply</button></form>`;
+  return n;
+}
+function updatePostNode(n,p){
+  $("header",n).innerHTML=`${plaque(p.u)}<div class="who"><b>${esc(nameOf(p.u))}</b>${rookiePill(p.u)}<div class="meta"><span class="pill">${esc(p.tag||"Road talk")}</span><span>${ago(p.ts)}</span>${drivers[p.u]&&drivers[p.u].rig?`<span>${esc(drivers[p.u].rig)}</span>`:""}</div></div>`;
+  $(".text",n).textContent=p.text||"";
+  const likes=Object.values(p.likes||{}).filter(Boolean).length,liked=!!(me&&p.likes&&p.likes[me]);
+  const lb=$('[data-act="like"]',n);lb.textContent=(liked?"10-4'd":"10-4")+(likes?" · "+likes:"");lb.classList.toggle("on",liked);lb.setAttribute("aria-pressed",liked);
+  const cs=Object.entries(p.comments||{}).map(([id,c])=>({id,...c})).sort((a,b)=>a.ts-b.ts);
+  $(".cc",n).textContent=cs.length?cs.length+(cs.length===1?" reply":" replies"):"";
+  $(".comments",n).innerHTML=cs.map(c=>`<div class="cmt">${plaque(c.u,1)}<div class="bub"><b>${esc(nameOf(c.u))}</b> ${esc(c.t)} <span class="small muted">${ago(c.ts)}</span></div></div>`).join("");
+  $('[data-act="del"]',n).hidden=!(me&&(p.u===me||isOwner));
+  $('[data-act="dm"]',n).hidden=!(me&&p.u!==me&&drivers[p.u]&&drivers[p.u].pub);
+  $(".cform",n).hidden=!(me&&canWrite);
+}
+function renderFeed(){
+  const list=$("#feedList"),shown=posts.filter(p=>!feedTag||p.tag===feedTag),seen=new Set();let prev=null;
+  for(const p of shown){
+    let n=postNodes.get(p.id);if(!n){n=makePostNode(p);postNodes.set(p.id,n)}
+    updatePostNode(n,p);
+    const want=prev?prev.nextSibling:list.firstChild;if(want!==n)list.insertBefore(n,want);
+    prev=n;seen.add(p.id);
+  }
+  for(const [id,n] of postNodes)if(!seen.has(id)){n.remove();postNodes.delete(id)}
+  $("#welcome").hidden=!!feedTag;
+  $("#postForm").hidden=!(me&&canWrite);
+}
+$("#feedChips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;feedTag=b.dataset.t;document.querySelectorAll("#feedChips .chip").forEach(c=>c.classList.toggle("on",c===b));renderFeed()});
+$("#postForm").addEventListener("submit",async e=>{
+  e.preventDefault();const text=$("#postText").value.trim();if(!text||!db||!me)return;
+  const b=$("#postBtn");b.disabled=true;
+  try{await db.collection("posts").add({u:me,text,tag:$("#postTag").value,ts:Date.now(),likes:{},comments:{}});$("#postText").value=""}catch(err){fail(err,"post")}
+  b.disabled=false;
+});
+$("#feedList").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]");if(!b||!db||!me)return;
+  const id=b.closest(".post").dataset.id,p=posts.find(x=>x.id===id);if(!p)return;
+  const ref=db.doc("posts/"+id);
+  if(b.dataset.act==="like"){const liked=!!(p.likes&&p.likes[me]);enqueue("posts/"+id,()=>ref.update({likes:{[me]:!liked}})).catch(err=>fail(err,"save that"))}
+  else if(b.dataset.act==="dm")openDM(p.u);
+  else if(b.dataset.act==="del"){
+    if(b.dataset.arm){ref.delete().catch(err=>fail(err,"delete the post"))}
+    else{b.dataset.arm=1;b.textContent="Tap again to delete";setTimeout(()=>{delete b.dataset.arm;b.textContent="Delete"},3500)}
+  }
+});
+$("#feedList").addEventListener("submit",e=>{
+  e.preventDefault();const f=e.target.closest(".cform");if(!f||!db||!me)return;
+  const inp=$("input",f),t=inp.value.trim();if(!t)return;
+  const id=f.closest(".post").dataset.id;inp.value="";
+  enqueue("posts/"+id,()=>db.doc("posts/"+id).update({comments:{[newId()]:{u:me,t,ts:Date.now()}}})).catch(err=>{inp.value=t;fail(err,"reply")});
+});
+
+/* ---------- alerts ---------- */
+const ACTIVE_MS=12*3600e3,OLD_MS=48*3600e3;
+const alType=id=>ALERT_TYPES.find(t=>t.id===id)||ALERT_TYPES[ALERT_TYPES.length-1];
+const alActive=a=>!a.cleared&&Date.now()-(a.bump||a.ts)<ACTIVE_MS;
+function alertCard(a){
+  const t=alType(a.type),act=alActive(a),n=Object.values(a.ok||{}).filter(Boolean).length,mine=me&&a.ok&&a.ok[me];
+  return `<div class="card alert ${t.sev}${act?"":" old"}" data-id="${esc(a.id)}"><span class="diamond ${t.sev==="warn"?"":t.sev}" aria-hidden="true"><i>${t.sev==="info"?"i":"!"}</i></span><div class="stack" style="flex:1;min-width:0;gap:6px">
+    <div class="where">${esc(t.label)} &middot; ${esc(a.road)}${a.dir?" "+esc(a.dir):""}, ${esc(a.state)} ${a.mm!==""&&a.mm!=null?`<span class="mm">MILE ${esc(a.mm)}</span>`:""}</div>
+    ${a.note?`<p>${esc(a.note)}</p>`:""}
+    <div class="small muted">${a.cleared?"Cleared &middot; ":act?"":"Expired &middot; "}Reported by ${esc(nameOf(a.u))} ${ago(a.ts)}${n?` &middot; ${n} ${n===1?"driver confirms":"drivers confirm"}`:""}</div>
+    ${act&&me&&canWrite?`<div class="row"><button class="btn${mine?" on":""}" data-act="ok" type="button">${mine?"You confirmed":"Still there"}</button><button class="btn" data-act="clear" type="button">Cleared</button></div>`:""}
+  </div></div>`;
+}
+function renderAlerts(){
+  const st=$("#alFilter").value,now=Date.now();
+  const all=alerts.filter(a=>now-a.ts<OLD_MS&&(!st||a.state===st));
+  const act=all.filter(alActive),old=all.filter(a=>!alActive(a));
+  $("#alertList").innerHTML=(act.length?act.map(alertCard).join(""):`<p class="card empty">No active reports${st?" for "+esc(st):""}. Quiet out there, or nobody has called it in yet.</p>`)+(old.length?`<h2 style="font-size:16px" class="muted">Cleared or expired, last 48 hours</h2>`+old.map(alertCard).join(""):"");
+  const live=alerts.filter(alActive);
+  $("#strip").hidden=!live.length;
+  if(live.length){const a=live[0];$("#stripText").innerHTML=`<b>${live.length} active ${live.length===1?"hazard":"hazards"}.</b> Newest: ${esc(alType(a.type).label)}, ${esc(a.road)} ${esc(a.state)}, ${ago(a.bump||a.ts)}`}
+  $("#alertBox").hidden=!(me&&canWrite);
+}
+$("#alFilter").addEventListener("change",renderAlerts);
+$("#alertForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!db||!me)return;
+  const a={u:me,type:$("#alType").value,road:$("#alRoad").value.trim().toUpperCase(),state:$("#alState").value,dir:$("#alDir").value,mm:$("#alMM").value,note:$("#alNote").value.trim(),ts:Date.now(),ok:{}};
+  try{await db.collection("alerts").add(a);e.target.reset();$("#alertBox").open=false;toast("Report sent. Thanks for calling it in.")}catch(err){fail(err,"send the report")}
+});
+$("#alertList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b||!db||!me)return;const id=b.closest(".alert").dataset.id;
+  const patch=b.dataset.act==="ok"?{ok:{[me]:true},bump:Date.now()}:{cleared:true,clearedBy:me};
+  enqueue("alerts/"+id,()=>db.doc("alerts/"+id).update(patch)).catch(err=>fail(err,"update the report"));
+});
+
+/* ---------- places ---------- */
+$("#svcChips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;svcCat=b.dataset.c;document.querySelectorAll("#svcChips .chip").forEach(c=>c.classList.toggle("on",c===b));renderDir();renderPlaces()});
+$("#svcState").addEventListener("change",renderPlaces);
+$("#schState").addEventListener("change",renderSchools);
+$("#placeForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!db||!me)return;
+  const p={u:me,cat:$("#plCat").value,name:$("#plName").value.trim(),city:$("#plCity").value.trim(),state:$("#plState").value,road:$("#plRoad").value.trim(),note:$("#plNote").value.trim(),ts:Date.now()};
+  try{await db.collection("places").add(p);e.target.reset();$("#placeBox").open=false;toast("Spot added.")}catch(err){fail(err,"add the spot")}
+});
+function delPlace(e){
+  const b=e.target.closest('[data-act="delplace"]');if(!b||!db)return;const id=b.closest("[data-id]").dataset.id;
+  if(b.dataset.arm)db.doc("places/"+id).delete().catch(err=>fail(err,"remove the spot"));
+  else{b.dataset.arm=1;b.textContent="Tap again to remove";setTimeout(()=>{delete b.dataset.arm;b.textContent="Remove"},3500)}
+}
+$("#placeList").addEventListener("click",delPlace);$("#schList").addEventListener("click",delPlace);
+
+/* ---------- drivers + profile ---------- */
+function driverRow(id){
+  const d=drivers[id]||{};
+  return `<div class="row" style="flex-wrap:nowrap" data-id="${esc(id)}">${plaque(id)}<div style="flex:1;min-width:0"><b style="font-family:var(--display)">${esc(nameOf(id))}</b>${rookiePill(id)}${id===me?' <span class="pill">You</span>':""}<div class="small muted">${esc([d.rig,d.base].filter(Boolean).join(" · "))}</div></div>${me&&id!==me&&d.pub?`<button class="btn" data-act="dm" type="button">Message</button>`:""}</div>`;
+}
+function renderDrivers(){
+  const ids=Object.keys(drivers).sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
+  const html=ids.length?ids.map(driverRow).join(""):`<p class="empty">${db?"No drivers have checked in yet.":"Sign in to see who's on the network."}</p>`;
+  $("#driverList").innerHTML=html;$("#railDrivers").innerHTML=html;
+  if(me){$("#meChip").hidden=false;$("#mePlaque").textContent=initials(me);$("#meName").textContent=nameOf(me)}
+}
+function dmClick(e){const b=e.target.closest('[data-act="dm"]');if(b)openDM(b.closest("[data-id]").dataset.id)}
+$("#driverList").addEventListener("click",dmClick);$("#railDrivers").addEventListener("click",dmClick);
+let profFilled=false;
+function fillProfile(){
+  if(profFilled||!me||!driversLoaded)return;profFilled=true;
+  const d=drivers[me]||{};
+  $("#pfHandle").value=d.handle||"";$("#pfRig").value=d.rig||"";$("#pfBase").value=d.base||"";$("#pfExp").value=d.exp||"1";
+  if(!d.handle)$("#pfMsg").textContent="Pick a handle so drivers know who's talking.";
+}
+$("#profForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!db||!me){toast("Sign in to save your handle.");return}
+  if(!driversLoaded){toast("Still loading. Try again in a moment.");return}
+  const d={handle:$("#pfHandle").value.trim(),rig:$("#pfRig").value.trim(),base:$("#pfBase").value.trim(),exp:$("#pfExp").value,ts:Date.now()};
+  if(!d.handle)return;if(myPub)d.pub=myPub;
+  const ref=db.doc("drivers/"+me);
+  try{await enqueue("drivers/"+me,()=>drivers[me]?ref.update(d):ref.set(d));$("#pfMsg").textContent="Saved.";toast("Saved. Drive safe, "+d.handle+".")}catch(err){fail(err,"save your handle")}
+});
+
+/* ---------- private message keys ---------- */
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const ECDH={name:"ECDH",namedCurve:"P-256"};
+function setKeyNote(m){keyNote=m;$("#keyState").textContent=m}
+async function initKeys(){
+  if(!me){setKeyNote("Private messages need you to be signed in.");return}
+  if(!(window.crypto&&crypto.subtle)){setKeyNote("This browser can't encrypt, so private messages are off here.");return}
+  try{
+    const ref=db.doc("data/users/"+me+"/keys"),snap=await ref.get();
+    if(snap.exists){const d=snap.data();priv=await crypto.subtle.importKey("jwk",JSON.parse(d.priv),ECDH,false,["deriveKey"]);myPub=d.pub}
+    else{
+      if(snap.metadata&&snap.metadata.fromCache){setKeyNote("Private messages will turn on once you're back in signal.");return}
+      const kp=await crypto.subtle.generateKey(ECDH,true,["deriveKey"]);
+      const jp=JSON.stringify(await crypto.subtle.exportKey("jwk",kp.privateKey));
+      myPub=JSON.stringify(await crypto.subtle.exportKey("jwk",kp.publicKey));
+      await ref.set({priv:jp,pub:myPub,ts:Date.now()});
+      priv=await crypto.subtle.importKey("jwk",JSON.parse(jp),ECDH,false,["deriveKey"]);
+    }
+    setKeyNote("Your private message key is set up on this account.");
+    publishPub();decryptAll();renderChat();
+  }catch(err){console.error(err);priv=null;setKeyNote("Private messages couldn't be set up. You may have view-only access.")}
+}
+function publishPub(){
+  if(!myPub||!driversLoaded||!me)return;
+  const cur=drivers[me];if(cur&&cur.pub===myPub)return;
+  const ref=db.doc("drivers/"+me);
+  enqueue("drivers/"+me,()=>drivers[me]?(drivers[me].pub===myPub?null:ref.update({pub:myPub})):ref.set({pub:myPub,ts:Date.now()})).catch(console.error);
+}
+async function sharedKey(peer){
+  const pub=drivers[peer]&&drivers[peer].pub;if(!priv||!pub)return null;
+  const k=peer+pub;if(sharedKeys.has(k))return sharedKeys.get(k);
+  const pk=await crypto.subtle.importKey("jwk",JSON.parse(pub),ECDH,false,[]);
+  const key=await crypto.subtle.deriveKey({name:"ECDH",public:pk},priv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  sharedKeys.set(k,key);return key;
+}
+const cidOf=peer=>[me,peer].sort().join("~");
+const peerOf=c=>c.a===me?c.b:c.a;
+async function decryptConv(cid){
+  const c=dms[cid];if(!c)return;let key;try{key=await sharedKey(peerOf(c))}catch{key=null}
+  if(!key)return;let changed=false;
+  for(const [mid,m] of Object.entries(c.msgs||{})){
+    const k=cid+"/"+mid;if(plain.has(k))continue;
+    try{const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(m.iv)},key,unb64(m.ct));plain.set(k,new TextDecoder().decode(pt))}catch{plain.set(k,null)}
+    changed=true;
+  }
+  if(changed){renderChatSide();if(chat.kind==="dm"&&cidOf(chat.id)===cid)renderThread()}
+}
+function decryptAll(){Object.keys(dms).forEach(decryptConv)}
+
+/* ---------- chat ---------- */
+const lastMsg=c=>{const ms=Object.entries(c.msgs||{});if(!ms.length)return null;ms.sort((a,b)=>a[1].ts-b[1].ts);const [id,m]=ms[ms.length-1];return {id,...m}};
+const unread=c=>{const ms=Object.values(c.msgs||{}).filter(m=>m.f!==me);if(!ms.length)return false;return Math.max(...ms.map(m=>m.ts))>((c.seen&&c.seen[me])||0)};
+function renderChat(){renderChatSide();renderThread()}
+function renderChatSide(){
+  const convs=Object.entries(dms).map(([cid,c])=>({cid,c,peer:peerOf(c)})).sort((a,b)=>(b.c.ts||0)-(a.c.ts||0));
+  const have=new Set(convs.map(x=>x.peer));
+  const others=Object.keys(drivers).filter(id=>id!==me&&drivers[id].pub&&!have.has(id)).sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
+  let h=`<h4>Open rooms</h4>`+ROOMS.map(r=>`<button class="item${chat.kind==="room"&&chat.id===r.id?" on":""}" data-room="${r.id}" type="button"><span class="hash">${esc(r.mark)}</span><span class="t"><b>${esc(r.name)}</b><span>${esc(r.sub)}</span></span></button>`).join("");
+  h+=`<h4>Private messages</h4>`;
+  if(!me)h+=`<p class="small muted" style="padding:0 8px">Sign in to message drivers privately.</p>`;
+  else if(!convs.length&&!others.length)h+=`<p class="small muted" style="padding:0 8px">No other drivers have checked in yet. Once they open the app you can message them here.</p>`;
+  h+=convs.map(x=>{const l=lastMsg(x.c),pt=l?plain.get(x.cid+"/"+l.id):"";return `<button class="item${chat.kind==="dm"&&chat.id===x.peer?" on":""}" data-peer="${esc(x.peer)}" type="button">${plaque(x.peer)}<span class="t"><b>${esc(nameOf(x.peer))}</b><span>${l?esc((l.f===me?"You: ":"")+(pt||"Locked message")):""}</span></span>${unread(x.c)?'<span class="dot" aria-label="Unread"></span>':""}</button>`}).join("");
+  if(others.length)h+=`<h4>Start a private chat</h4>`+others.map(id=>`<button class="item${chat.kind==="dm"&&chat.id===id?" on":""}" data-peer="${esc(id)}" type="button">${plaque(id)}<span class="t"><b>${esc(nameOf(id))}</b><span>${esc((drivers[id].rig||"")||"Driver")}</span></span></button>`).join("");
+  $("#chatSide").innerHTML=h;
+  const n=Object.values(dms).filter(unread).length,b=$("#chatBadge");b.hidden=!n;b.textContent=n;
+}
+function msgHtml(u,text,ts,locked){
+  const mine=u===me;
+  return `<div class="msg${mine?" me":""}">${mine?"":plaque(u,1)}<div class="bub">${mine?"":`<b>${esc(nameOf(u))}</b>`}${locked?`<i>${esc(text)}</i>`:esc(text)}<time>${clock(ts)}</time></div></div>`;
+}
+function renderThread(){
+  const box=$("#msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  const inp=$("#chatInput"),form=$("#chatForm");let h="",ok=!!(me&&canWrite);
+  if(chat.kind==="room"){
+    const r=ROOMS.find(x=>x.id===chat.id)||ROOMS[0];
+    $("#thTitle").textContent=r.name;$("#thSub").textContent=r.sub+". Everyone on the network can read this room.";$("#thLock").hidden=true;
+    const ms=Object.values((roomDoc&&roomDoc.msgs)||{}).sort((a,b)=>a.ts-b.ts);
+    h=ms.length?ms.map(m=>msgHtml(m.u,m.t,m.ts)).join(""):`<p class="empty">${db?"Nobody's keyed up yet. Break the silence.":"Sign in to Claude to join the room."}</p>`;
+    inp.placeholder="Message "+r.name;
+  }else{
+    const peer=chat.id,cid=cidOf(peer),c=dms[cid];
+    $("#thTitle").textContent=nameOf(peer);$("#thSub").textContent="Only you and "+nameOf(peer)+" can read this.";$("#thLock").hidden=false;
+    const ms=Object.entries((c&&c.msgs)||{}).map(([id,m])=>({id,...m})).sort((a,b)=>a.ts-b.ts);
+    h=ms.map(m=>{const k=cid+"/"+m.id;return plain.has(k)?(plain.get(k)===null?msgHtml(m.f,"Can't unlock this message. The key it was sent with has changed.",m.ts,1):msgHtml(m.f,plain.get(k),m.ts)):msgHtml(m.f,"Unlocking",m.ts,1)}).join("")||`<p class="empty">Say hello. This conversation is private.</p>`;
+    if(!priv){ok=false;h=`<p class="note">${esc(keyNote||"Setting up your private message key.")}</p>`+h}
+    else if(!(drivers[peer]&&drivers[peer].pub)){ok=false;h+=`<p class="note">${esc(nameOf(peer))} hasn't opened Mile Marker yet, so there's no key to lock messages with.</p>`}
+    inp.placeholder="Private message to "+nameOf(peer);
+  }
+  box.innerHTML=h;form.hidden=!ok;
+  if(near)box.scrollTop=box.scrollHeight;
+}
+function subRoom(){
+  if(roomUnsub){roomUnsub();roomUnsub=null}roomDoc=null;
+  if(!db||chat.kind!=="room")return;const rid=chat.id;
+  roomUnsub=db.doc("rooms/"+rid).onSnapshot(s=>{if(chat.kind!=="room"||chat.id!==rid)return;roomDoc=s.exists?s.data():null;renderThread()},console.error);
+}
+function openRoom(id){chat={kind:"room",id};$("#chatBox").classList.add("open");subRoom();renderChat();$("#msgs").scrollTop=1e9}
+function openDM(peer){
+  if(!me||peer===me)return;chat={kind:"dm",id:peer};$("#chatBox").classList.add("open");
+  if(roomUnsub){roomUnsub();roomUnsub=null}
+  if(location.hash!=="#chat")location.hash="chat";else renderChat();
+  decryptConv(cidOf(peer));markSeen();$("#msgs").scrollTop=1e9;
+}
+$("#chatSide").addEventListener("click",e=>{const b=e.target.closest(".item");if(!b)return;b.dataset.room?openRoom(b.dataset.room):openDM(b.dataset.peer)});
+$("#chatBack").addEventListener("click",()=>{$("#chatBox").classList.remove("open")});
+$("#rookieRoom").addEventListener("click",()=>openRoom("rookie"));
+function markSeen(){
+  if(!db||!me||chat.kind!=="dm"||!$("#v-chat").classList.contains("on"))return;
+  const cid=cidOf(chat.id),c=dms[cid];if(!c||!unread(c))return;
+  const ts=Math.max(...Object.values(c.msgs).map(m=>m.ts));if(marked[cid]>=ts)return;marked[cid]=ts;
+  enqueue("dm/"+cid,()=>db.doc("dm/"+cid).update({seen:{[me]:ts}})).catch(console.error);
+}
+async function trim(ref,count){
+  if(count<300)return;const s=await ref.get();if(!s.exists||(s.metadata&&s.metadata.fromCache))return;
+  const d=s.data(),keep=Object.entries(d.msgs||{}).sort((a,b)=>b[1].ts-a[1].ts).slice(0,200);
+  await ref.set({...d,msgs:Object.fromEntries(keep)});
+}
+$("#chatForm").addEventListener("submit",async e=>{
+  e.preventDefault();const inp=$("#chatInput"),text=inp.value.trim();if(!text||!db||!me)return;
+  inp.value="";const mid=newId(),ts=Date.now();
+  try{
+    if(chat.kind==="room"){
+      const rid=chat.id,ref=db.doc("rooms/"+rid),m={u:me,t:text,ts};
+      await enqueue("rooms/"+rid,async()=>{
+        const s=roomDoc?null:await ref.get();
+        if(roomDoc||s.exists)await ref.update({msgs:{[mid]:m}});else await ref.set({msgs:{[mid]:m}});
+        await trim(ref,Object.keys((roomDoc&&roomDoc.msgs)||{}).length);
+      });
+    }else{
+      const peer=chat.id,cid=cidOf(peer),ref=db.doc("dm/"+cid);
+      const key=await sharedKey(peer);if(!key)throw new Error("no key");
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(text));
+      const m={f:me,iv:b64(iv),ct:b64(ct),ts};plain.set(cid+"/"+mid,text);
+      await enqueue("dm/"+cid,async()=>{
+        const s=dms[cid]?null:await ref.get();
+        if(dms[cid]||s.exists)await ref.update({ts,msgs:{[mid]:m}});
+        else{const [a,b]=[me,peer].sort();await ref.set({a,b,ts,msgs:{[mid]:m},seen:{[me]:ts}})}
+        await trim(ref,Object.keys((dms[cid]&&dms[cid].msgs)||{}).length);
+      });
+    }
+    $("#msgs").scrollTop=1e9;
+  }catch(err){inp.value=text;fail(err,"send that")}
+});
+
+/* ---------- names from profiles (never stored) ---------- */
+let nameBusy=false;
+async function resolveNames(){
+  if(!user||nameBusy)return;
+  const ids=new Set();const add=id=>{if(id&&id!=="app"&&!(drivers[id]&&drivers[id].handle)&&!(id in profNames))ids.add(id)};
+  if(me)add(me);Object.keys(drivers).forEach(add);posts.forEach(p=>{add(p.u);Object.values(p.comments||{}).forEach(c=>add(c.u))});alerts.forEach(a=>add(a.u));places.forEach(p=>add(p.u));
+  Object.values((roomDoc&&roomDoc.msgs)||{}).forEach(m=>add(m.u));
+  if(!ids.size)return;nameBusy=true;
+  try{const ps=await user.profiles([...ids]);let ch=false;for(const id of ids){profNames[id]=(ps[id]&&ps[id].name)||"";if(profNames[id])ch=true}if(ch)renderAll()}catch(e){console.error(e)}
+  nameBusy=false;
+}
+function renderAll(){renderFeed();renderAlerts();renderPlaces();renderSchools();renderDrivers();renderChat()}
+
+/* ---------- boot ---------- */
+function setNet(text,bad){const n=$("#net");n.textContent=text;n.classList.toggle("bad",!!bad)}
+function offline(msg){setNet("Offline",1);const n=$("#netNote");n.textContent=msg;n.hidden=false;renderAll()}
+async function boot(){
+  initStatic();route();
+  const cl=window.claude;
+  if(!cl||!cl.use){offline("You're looking at Mile Marker outside the Claude app. The service directory, rookie tips and school list work here. Posting, hazard reports and chat need the app.");return}
+  const slow=setTimeout(()=>setNet("Weak signal",1),10000);
+  [db,user]=await Promise.all([cl.use("db"),cl.use("user")]);
+  if(!db){clearTimeout(slow);offline("Sign in to Claude to post, report hazards and chat. The service directory, rookie tips and school list work without it.");return}
+  if(user){
+    try{me=await user.id();isOwner=await user.isOwner();const cw=await user.can("data.write");canWrite=cw!==false}catch(e){console.error(e)}
+  }
+  if(!me){const n=$("#netNote");n.textContent="You can read everything, but posting and chat need a signed-in driver.";n.hidden=false}
+  else if(!canWrite){const n=$("#netNote");n.textContent="You have view-only access. Ask whoever shared Mile Marker with you for Contributor access so you can post and chat.";n.hidden=false}
+  const live=s=>{if(!(s.metadata&&s.metadata.fromCache)){clearTimeout(slow);setNet("On the air")}};
+  const dead=e=>{console.error(e);clearTimeout(slow);setNet("Offline",1)};
+  const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+  db.collection("posts").orderBy("ts","desc").limit(60).onSnapshot(s=>{live(s);posts=rows(s);renderFeed();resolveNames()},dead);
+  db.collection("alerts").orderBy("ts","desc").limit(100).onSnapshot(s=>{alerts=rows(s);renderAlerts();resolveNames()},dead);
+  db.collection("places").orderBy("ts","desc").limit(300).onSnapshot(s=>{places=rows(s);renderPlaces();renderSchools();resolveNames()},dead);
+  db.collection("drivers").onSnapshot(s=>{
+    drivers={};s.docs.forEach(d=>drivers[d.id]=d.data());
+    if(!(s.metadata&&s.metadata.fromCache)){driversLoaded=true;fillProfile();publishPub()}
+    renderAll();decryptAll();resolveNames();
+  },dead);
+  subRoom();renderAll();
+  if(me){
+    const merge=()=>{dms={...dmA,...dmB};renderChatSide();if(chat.kind==="dm")renderThread();decryptAll();markSeen()};
+    db.collection("dm").where("a","==",me).onSnapshot(s=>{dmA={};s.docs.forEach(d=>dmA[d.id]=d.data());merge()},console.error);
+    db.collection("dm").where("b","==",me).onSnapshot(s=>{dmB={};s.docs.forEach(d=>dmB[d.id]=d.data());merge()},console.error);
+    initKeys();
+  }else setKeyNote("Private messages need you to be signed in.");
+  setInterval(()=>{renderAlerts();if(!document.activeElement||!document.activeElement.closest("#feedList"))renderFeed()},60000);
+}
+boot();
+</script>
+</body>
+</html>
