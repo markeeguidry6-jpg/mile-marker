@@ -1,0 +1,10 @@
+{
+  "appId": "com.yourcompany.milemarker",
+  "appName": "Mile Marker",
+  "webDir": "www",
+  "server": {
+    "url": "https://YOUR-DOMAIN.example",
+    "cleartext": false
+  },
+  "ios": { "contentInset": "always" }
+}

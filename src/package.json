@@ -1,0 +1,18 @@
+{
+  "name": "milemarker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mile Marker: a social network for truck drivers",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node test/smoke.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "express": "^4.21.2",
+    "leaflet": "1.9.4"
+  }
+}
